@@ -1,0 +1,32 @@
+name: CycloneDX SBOM Challenge
+
+on:
+  push:
+    branches: [ master ]
+  workflow_dispatch:
+
+jobs:
+  generate-sbom:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+
+    - name: Install dependencies
+      run: npm install
+
+    - name: Install cyclonedx-npm v1.16.1
+      run: npm install -g @cyclonedx/cyclonedx-npm@1.16.1
+
+    - name: Generate SBOM (CycloneDX JSON)
+      run: cyclonedx-npm --output-file sbom.json --output-format json
+
+    - name: Show SBOM content (first 50 lines)
+      run: head -n 50 sbom.json
+
+    - name: Send SBOM to Challenge Listener
+      run: |
+        curl -X POST -H "Content-Type: application/json" \
+        --data @sbom.json \
+        http://35.219.167.207:8880/callback
